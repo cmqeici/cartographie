@@ -42,9 +42,14 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;font-family:'Source Sans 3',system-ui,sans-serif;color:var(--ink);background:var(--bg)}
 .app{display:grid;grid-template-columns:380px 1fr;grid-template-rows:auto 1fr;height:100vh}
-header{grid-column:1/3;display:flex;align-items:center;gap:20px;padding:12px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+.app.nohead header{display:none}.app.nohead{grid-template-rows:0 1fr}
+.app.nopanel{grid-template-columns:0 1fr}.app.nopanel aside{display:none}
+.leaflet-zoom-box{border:2px dashed #52BCB8;background:rgba(82,188,184,.12)}
+.leaflet-bar a.on{background:#52BCB8;color:#fff}
+.leaflet-bar a svg{width:16px;height:16px;vertical-align:-3px}
+header{grid-column:1/3;display:flex;align-items:center;gap:18px;padding:6px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
 header h1{font-family:Oswald,sans-serif;font-size:22px;margin:0;font-weight:500;letter-spacing:.01em;color:var(--ink)}
-header .logo{height:72px;width:auto;flex:none;margin:-4px 0}
+header .logo{height:54px;width:auto;flex:none;margin:-2px 0}
 header{border-bottom:4px solid var(--teal)!important}
 header .sub{color:var(--muted);font-size:13px}
 .stats{margin-left:auto;display:flex;gap:18px}
@@ -71,7 +76,7 @@ input[type=search]:focus{outline:2px solid var(--tealL);border-color:var(--teal)
 .item .m{font-size:12.5px;color:var(--muted);margin-top:2px}
 .secbar{display:flex;gap:3px;margin-top:5px;flex-wrap:wrap}
 .secbar i{font-style:normal;font-size:11px;padding:0 6px;border-radius:4px;color:#fff}
-#map{background:#e8f4f4;position:relative}
+#map{background:#e8f4f4;position:relative;grid-column:2;grid-row:2;min-height:0}
 .legend{position:absolute;right:12px;bottom:12px;z-index:900;background:#fff;border-radius:10px;padding:10px 12px;box-shadow:0 1px 6px rgba(0,0,0,.15);font-size:12.5px}
 .legend div{display:flex;align-items:center;gap:7px;margin:3px 0}
 .legend .dot{width:11px;height:11px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.2)}
@@ -138,6 +143,8 @@ input[type=search]:focus{outline:2px solid var(--tealL);border-color:var(--teal)
 .empty{padding:30px 16px;color:var(--muted);text-align:center}
 .toggle{display:none}
 @media (max-width:820px){
+ .pnbtn{display:none!important}
+ #map{grid-column:1}
  .app{grid-template-columns:1fr;grid-template-rows:auto 1fr}
  aside{position:fixed;inset:auto 0 0 0;height:55vh;z-index:1200;transform:translateY(calc(100% - 44px));transition:transform .25s;border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.12)}
  aside.up{transform:none}
@@ -170,7 +177,7 @@ input[type=search]:focus{outline:2px solid var(--tealL);border-color:var(--teal)
 <aside id="aside">
  <button class="toggle" id="tog">Filtres et liste</button>
  <div class="filters">
-  <div class="fgroup"><input type="search" id="q" placeholder="Rechercher un établissement, une entreprise, une ville, un savoir-faire, un SIREN…"></div>
+  <div class="fgroup"><input type="search" id="q" placeholder="Rechercher… (Entrée sur un nom de ville pour y zoomer)"></div>
   <div class="fgroup"><span class="lbl">Afficher sur la carte</span><div class="chips" id="fShow"></div></div>
   <div class="fgroup"><div class="row"><span class="lbl">Département</span><button class="reset" id="reset">Tout réinitialiser</button></div><div class="chips" id="fDep"></div></div>
   <div class="fgroup"><span class="lbl">Secteur industriel</span><div class="chips" id="fSec"></div></div>
@@ -345,8 +352,20 @@ async function init(){
  const D=window.__DATA;const sites=D.sites,geo=D.bfc,ents=D.entreprises,routes=D.routes||null;
  SITES=sites;SITES.forEach(s=>{s._t='s';s._n=norm(s.n+' '+s.v+' '+s.cp)});
  ENTS=ents;ENTS.forEach(e=>{e._t='e';e._n=norm(e.n+' '+e.v+' '+e.cp+' '+e.kw+' '+e.ind+' '+e.siren)});
- map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:7,maxZoom:15,zoomSnap:.25,zoomDelta:.5,wheelPxPerZoomLevel:110,wheelDebounceTime:30});
+ map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:7,maxZoom:16,zoomSnap:.1,zoomDelta:.5,wheelPxPerZoomLevel:75,wheelDebounceTime:15,bounceAtZoomLimits:false,boxZoom:true,doubleClickZoom:true,zoomAnimationThreshold:6});
  L.control.zoom({position:'topright',zoomInTitle:'Zoomer',zoomOutTitle:'Dézoomer'}).addTo(map);
+ const appEl=document.querySelector('.app');const relayout=(keepB)=>setTimeout(()=>{map.invalidateSize({pan:false});if(keepB&&!selected)map.fitBounds(keepB,{animate:true,duration:.4})},60);
+ const SV={fs:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1.5 5.5v-4h4M10.5 1.5h4v4M14.5 10.5v4h-4M5.5 14.5h-4v-4"/></svg>',hd:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1.5" y="2" width="13" height="12" rx="1.5"/><path d="M1.5 5.5h13"/></svg>',pn:'<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="1.5" y="2" width="13" height="12" rx="1.5"/><path d="M6 2v12"/></svg>'};
+ const View=L.Control.extend({options:{position:'topright'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar');
+  d.innerHTML=`<a href="#" data-a="fs" title="Plein écran" role="button">${SV.fs}</a><a href="#" data-a="hd" title="Masquer / afficher l'en-tête" role="button">${SV.hd}</a><a href="#" data-a="pn" title="Masquer / afficher le panneau de filtres" role="button" class="pnbtn">${SV.pn}</a>`;
+  L.DomEvent.disableClickPropagation(d);
+  d.onclick=async e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();const k=a.dataset.a;const before=map.getBounds();
+   if(k==='fs'){try{if(document.fullscreenElement){await document.exitFullscreen()}else{await document.documentElement.requestFullscreen()}}catch(err){const u='https://cmqeici.github.io/cartographie/';if(location.href.indexOf(u)!==0)window.open(u,'_blank');}}
+   if(k==='hd'){appEl.classList.toggle('nohead');a.classList.toggle('on',appEl.classList.contains('nohead'))}
+   if(k==='pn'){appEl.classList.toggle('nopanel');a.classList.toggle('on',appEl.classList.contains('nopanel'))}
+   relayout(before)};
+  return d}});new View().addTo(map);
+ document.addEventListener('fullscreenchange',()=>relayout(map.getBounds()));
  const Home=L.Control.extend({options:{position:'topright'},onAdd(){const d=L.DomUtil.create('div','leaflet-bar');d.innerHTML='<a href="#" title="Vue d\'ensemble de la région" role="button" style="font-size:15px">⌂</a>';L.DomEvent.disableClickPropagation(d);d.firstChild.onclick=e=>{e.preventDefault();goHome()};return d}});new Home().addTo(map);
  const dl=L.geoJSON(geo,{style:{color:'#8cc9c6',weight:1.3,fillColor:'#ffffff',fillOpacity:1},interactive:false}).addTo(map);
  const b=dl.getBounds();window._bfc=b;let userMoved=false;const mapBox=document.getElementById('map');const fitHome=()=>{if(mapBox.clientWidth>50&&mapBox.clientHeight>50){map._sizeChanged=true;map.fitBounds(b,{padding:[20,20],animate:false})}else if(!map._loaded)map.setView(b.getCenter(),8,{animate:false})};fitHome();
@@ -359,11 +378,16 @@ async function init(){
  for(const [n,la,lo,t] of CITIES){L.marker([la,lo],{pane:'cities',interactive:false,icon:L.divIcon({className:'',html:`<div class="cdot t${t}"></div>`,iconSize:[10,10],iconAnchor:[5,5]})}).addTo(map);
   L.tooltip({permanent:true,direction:'right',offset:[4,0],className:'city t'+t,pane:'cities'}).setLatLng([la,lo]).setContent(n).addTo(map)}
  const zc=()=>document.getElementById('map').classList.toggle('z9',map.getZoom()>=9);map.on('zoomend',zc);zc();
- ecluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:34,disableClusteringAtZoom:11,spiderfyOnMaxZoom:true,iconCreateFunction:c=>{const n=c.getChildCount();const r=n>50?17:n>15?15:12;return L.divIcon({html:`<div class="emc" style="width:${r*2}px;height:${r*2}px">${n}</div>`,className:'',iconSize:[r*2,r*2]})}});
+ ecluster=L.markerClusterGroup({showCoverageOnHover:false,animate:true,zoomToBoundsOnClick:true,animate:true,zoomToBoundsOnClick:true,maxClusterRadius:34,disableClusteringAtZoom:11,spiderfyOnMaxZoom:true,iconCreateFunction:c=>{const n=c.getChildCount();const r=n>50?17:n>15?15:12;return L.divIcon({html:`<div class="emc" style="width:${r*2}px;height:${r*2}px">${n}</div>`,className:'',iconSize:[r*2,r*2]})}});
  cluster=L.markerClusterGroup({showCoverageOnHover:false,maxClusterRadius:28,disableClusteringAtZoom:11,spiderfyOnMaxZoom:true,iconCreateFunction:c=>{const n=c.getChildCount();const r=n>20?22:n>8?19:16;return L.divIcon({html:`<div class="mc" style="width:${r*2}px;height:${r*2}px">${n}</div>`,className:'',iconSize:[r*2,r*2]})}});
  map.addLayer(ecluster);map.addLayer(cluster);
- chips('fShow',SHOW,'show');chips('fDep',DEPS,'dep');chips('fSec',SECT,'sec',true);chips('fLvl',LVL,'lvl');chips('fVoie',VOIE,'voie');chips('fKind',KINDS,'kind',true);chips('fSize',SIZE,'size');chips('fNet',NET,'net');
+ chips('fShow',SHOW,'show');chips('fDep',DEPS,'dep');
+ document.getElementById('fDep').addEventListener('click',()=>setTimeout(()=>{if(selected)return;let bb=null;dl.eachLayer(l=>{if(ST.dep.has(l.feature.properties.code)){bb=bb?bb.extend(l.getBounds()):L.latLngBounds(l.getBounds().getSouthWest(),l.getBounds().getNorthEast())}});const wide=window.innerWidth>820&&!appEl.classList.contains('nopanel');map.flyToBounds(bb||window._bfc,{padding:[20,20],duration:.8});},0));chips('fSec',SECT,'sec',true);chips('fLvl',LVL,'lvl');chips('fVoie',VOIE,'voie');chips('fKind',KINDS,'kind',true);chips('fSize',SIZE,'size');chips('fNet',NET,'net');
  document.getElementById('legend').innerHTML='<b style="font-size:12px">Établissements de formation</b>'+Object.values(KINDS).map(([l,c])=>`<div><span class="dot" style="background:${c}"></span>${esc(l)}</div>`).join('')+'<b style="font-size:12px;display:block;margin-top:6px">Entreprises industrielles</b><div><span class="eic" style="width:11px;height:11px;background:#2563eb"></span>Carré, couleur du secteur</div><div><span class="eic camp" style="width:11px;height:11px;background:#2563eb"></span>Membre du campus CMQ-E ICI</div><div><span class="emc" style="width:20px;height:20px;font-size:10px">12</span>Groupe d\'entreprises</div><b style="font-size:12px;display:block;margin-top:6px">Fond de carte</b><div><span class="lg-road"></span>Autoroute / grande route</div><div><span class="lg-water"></span>Cours d\'eau</div>';
+ document.getElementById('q').addEventListener('keydown',e=>{if(e.key!=='Enter')return;const q=norm(e.target.value.trim());if(!q)return;
+  const c=CITIES.find(c=>norm(c[0])===q);let pts=c?[[c[1],c[2]]]:[];
+  if(!pts.length){for(const o of SITES.concat(ENTS))if(norm(o.v)===q)pts.push([o.la,o.lo])}
+  if(pts.length){const la=pts.reduce((a,p)=>a+p[0],0)/pts.length,lo=pts.reduce((a,p)=>a+p[1],0)/pts.length;ST.q='';e.target.value='';update();map.flyTo([la,lo],11.5,{duration:.9});}});
  let t;document.getElementById('q').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{ST.q=e.target.value.trim();update()},150)};
  document.getElementById('list').onclick=e=>{const it=e.target.closest('.item');if(it){openObj(it.dataset.t==='e'?ENTS[+it.dataset.i]:SITES[+it.dataset.i]);document.getElementById('aside').classList.remove('up')}};
  document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(b){TAB=b.dataset.t;update()}};
