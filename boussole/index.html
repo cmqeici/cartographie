@@ -319,13 +319,14 @@ async function applyTips(){await bot(`<p><b>Pour postuler :</b> une candidature 
 async function gloss(t){const g=GLO.find(x=>x[0].test(norm(t)));if(g){await bot(g[2]);return true}return false}
 // Quiz d'aide au choix
 const QZ=[
- ['Tu préfères…',[['Démonter, comprendre comment ça marche',{M:2,V:1}],['Créer quelque chose de beau, à la main',{H:1,B:1,T:1}],['Utiliser un ordinateur, programmer',{E:2,G:1}],['Faire des expériences',{P:2,A:1}]]],
- ['Tu aimerais travailler…',[['Avec du métal',{C:2,M:1}],['Avec du bois ou du tissu',{B:2,T:2}],['Avec des câbles, des robots, des écrans',{E:2,M:1}],['Avec des matières (plastique, aliments, produits)',{P:2,A:2}]]],
- ['Tu te sens plutôt…',[['Minutieux·se, patient·e',{H:2,P:1}],['Costaud, j’aime bouger',{C:1,B:1,V:2}],['Organisé·e, j’aime trouver des solutions',{G:2,M:1}],['Curieux·se de tout',{E:1,G:1,A:1}]]]
+ ['Tu préfères…',[['Démonter, comprendre comment ça marche',{M:2,V:1}],['Créer quelque chose de beau, à la main',{H:1,B:1,T:1}],['Utiliser un ordinateur, programmer',{E:2,G:1}],['Faire des expériences, tester',{P:2,A:1}],['Réparer quand ça tombe en panne',{M:2,E:1,V:1}],['Dessiner, imaginer des objets',{G:1,B:1,T:1}],['Organiser, faire avancer un projet',{G:2}],['Travailler en équipe sur un gros chantier',{C:2,G:1}]]],
+ ['Tu aimerais travailler…',[['Avec du métal',{C:2,M:1}],['Avec du bois',{B:3}],['Avec du tissu ou du cuir',{T:3}],['Avec des câbles, des robots, des écrans',{E:2,M:1}],['Avec des plastiques ou des matériaux nouveaux',{P:3}],['Avec des aliments',{A:3}],['Sur de tout petits objets très précis',{H:3}],['Sur des moteurs et des engins',{V:3}]]],
+ ['Tu te sens plutôt…',[['Minutieux·se, patient·e',{H:2,P:1}],['Costaud, j’aime bouger',{C:1,B:1,V:2}],['Organisé·e, j’aime trouver des solutions',{G:2,M:1}],['Curieux·se de tout',{E:1,G:1,A:1}],['Créatif·ve, j’ai plein d’idées',{T:1,B:1,G:1}],['Logique, j’aime les maths et la technique',{E:2,M:1}],['Rigoureux·se, j’aime quand tout est propre et bien fait',{A:1,P:1,H:1}],['Débrouillard·e, j’aime me salir les mains',{V:1,C:1,M:1}]]],
+ ['Plus tard, tu te vois plutôt…',[['Dans un atelier, à fabriquer',{M:1,C:1,B:1,T:1}],['Devant des machines automatisées',{M:1,E:1,G:1}],['Dans un laboratoire',{P:2,A:1}],['En déplacement chez des clients',{E:1,V:1,M:1}],['À concevoir sur ordinateur',{G:2,M:1}],['Sur une ligne de production',{A:1,P:1,G:1}],['À diriger une équipe',{G:2}],['Je ne sais pas du tout, et c’est normal',{}]]]
 ];
-async function quiz(i,sc){if(i>=QZ.length){const top=Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);await bot(T('D’après tes réponses, ces domaines pourraient te plaire :','D’après vos réponses, ces domaines pourraient convenir :'));return chips(top.map(k=>[FAM[k].e+' '+FAM[k].n,()=>setSec(k),'pk']).concat([['Voir tous les domaines',()=>askSec(),'alt']]))}
- const [qq,opts]=QZ[i];await bot(S.tu?qq:qq.replace('Tu préfères','Vous préférez').replace('Tu aimerais','Vous aimeriez').replace('Tu te sens','Vous vous sentez'));
- chips(opts.map(([l,w])=>[l,()=>{for(const k in w)sc[k]=(sc[k]||0)+w[k];quiz(i+1,sc)}]))}
+async function quiz(i,sc){if(i>=QZ.length){if(!Object.keys(sc).length){await bot(T("Pas de souci, ce n'est pas toujours facile de savoir ! 😊 Voici tous les domaines de l'industrie : jette un œil aux exemples, ou écris-moi simplement ce que tu aimes faire (sport, jeux vidéo, dessin, bricolage…), je te ferai des suggestions.","Pas de souci ! Voici tous les domaines de l'industrie. Vous pouvez aussi m'écrire ce que vous aimez faire, je vous ferai des suggestions."),500,'joy');return famGrid()}const top=Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);await bot(T('D’après tes réponses, ces domaines pourraient te plaire :','D’après vos réponses, ces domaines pourraient convenir :'));return chips(top.map(k=>[FAM[k].e+' '+FAM[k].n,()=>setSec(k),'pk']).concat([['Voir tous les domaines',()=>askSec(),'alt']]))}
+ const [qq,opts]=QZ[i];await bot(`<span class="tag y">Question ${i+1}/${QZ.length}</span><br>`+(S.tu?qq:qq.replace('Tu préfères','Vous préférez').replace('Tu aimerais','Vous aimeriez').replace('Tu te sens','Vous vous sentez').replace('tu te vois','vous vous voyez')));
+ chips(opts.map(([l,w])=>[l,()=>{for(const k in w)sc[k]=(sc[k]||0)+w[k];quiz(i+1,sc)}]).concat([[T('Aucune de ces propositions','Aucune de ces propositions'),()=>quiz(i+1,sc),'alt']]))}
 // ---------- Géolocalisation
 async function geocode(t){const qs=encodeURIComponent(t.trim());const urls=[`https://data.geopf.fr/geocodage/search?q=${qs}&type=municipality&limit=1`,`https://api-adresse.data.gouv.fr/search/?q=${qs}&type=municipality&limit=1`];
  for(const u of urls){try{const r=await fetch(u);if(!r.ok)continue;const j=await r.json();const ft=j.features&&j.features[0];if(ft&&ft.properties.score>.4){const p=ft.properties;return{v:p.city||p.name,cp:p.postcode,d:(p.citycode||'').slice(0,2),la:ft.geometry.coordinates[1],lo:ft.geometry.coordinates[0]}}}catch(e){}}
@@ -346,6 +347,17 @@ function parse(t){const n=norm(t),w=n.split(' ');const r={n};
  if(/merci/.test(n))r.thanks=true;
  if(/recommencer|reinitialiser|depuis le debut/.test(n))r.reset=true;
  if(/metier|metiers|faire quoi|quel job/.test(n))r.metier=true;
+ const HOB=[[/jeux? video|gaming|gamer|console|ordinateur|informatique|coder|programm|numerique|robot/,['E','G','M'],'le numérique et la technologie'],
+  [/dessin|dessiner|art\b|arts plastiques|design|creer|creatif|peinture/,['B','T','H'],'créer et dessiner'],
+  [/bricol|construire|lego|monter|demonter|fabriquer|reparer/,['M','C','B'],'bricoler et fabriquer'],
+  [/sport|bouger|dehors|exterieur|physique/,['C','V','B'],'bouger et le concret'],
+  [/cuisin|manger|patiss|gastronom/,['A','G'],'la cuisine'],
+  [/moto|voiture|quad|tracteur|vehicule|mecanique auto/,['V','M'],'les véhicules'],
+  [/science|experience|nature|environnement|ecolo|planete|maths/,['P','E','G'],"les sciences et l'environnement"],
+  [/musique|instrument|maquette|puzzle|minutie|patient/,['H','M'],'la précision'],
+  [/mode|vetement|couture|tricot|fringue/,['T'],'la mode'],
+  [/organis|commander|diriger|gerer|equipe|chef/,['G'],"organiser et animer une équipe"]];
+ r.hob=null;const hl=HOB.filter(h=>h[0].test(n));if(hl.length){const k=new Set();for(let i=0;i<3;i++)hl.forEach(h=>{if(h[1][i])k.add(h[1][i])});r.hob={k,l:hl.map(h=>h[2])}}
  const ci=cityInText(t);r.com=ci.com?cityOut(ci.com):null;r.cityAsk=ci.ask;
  // mots libres (pour recherche par mot-clé)
  const SW=new Set('je tu il elle on nous vous ils le la les un une des de du d l a au aux et ou en dans sur pour par avec sans ce cet cette ces mon ma mes ton ta tes son sa ses est suis veux voudrais aimerais cherche trouver trouve faire quoi quel quelle quels quelles qui que quoi comment pres pres de proche proches autour vers km moi me te se y ya il y avoir etre formation formations entreprise entreprises ecole ecoles lycee metier metiers travail emploi stage bac pro cap bts but alternance apprentissage apprenti peux peut svp merci bonjour salut voir montre montrer liste donne donner endroit coin chez ville region bourgogne franche comte'.split(' '));
@@ -365,7 +377,8 @@ async function handle(t,forced){
  if(r.hello&&!r.sec&&!r.com&&t.length<25){await bot(T('Salut ! 😊','Bonjour !'));return S.prof?menu():askProf()}
  if(r.thanks&&t.length<30){await bot(T('Avec plaisir ! Autre chose ?','Avec plaisir ! Autre chose ?'));return menu()}
  if(r.ask||(!r.sec&&!r.com&&!r.words.length)){if(await gloss(t)){return S.sec&&S.ville?menu():chips([['🎓 Voir des formations',()=>S.sec?showF(true):askSec()],['🏭 Voir des entreprises',()=>S.sec?showE(true):askSec()]])}}
- if(!r.com&&r.words.length&&S.await!=='ville'){for(const x of r.words.slice(0,3)){const g=await geocode(x);if(g&&norm(g.v)===x){r.com=g;r.words=r.words.filter(y=>y!==x);break}}}
+ if(r.hob&&!r.sec&&!r.wantF&&!r.wantE){const ks=[...r.hob.k].slice(0,3);await bot(T(`Si tu aimes ${r.hob.l.join(' et ')}, ces domaines de l'industrie pourraient te plaire :`,`Si vous aimez ${r.hob.l.join(' et ')}, ces domaines pourraient vous plaire :`),500,'joy');return chips(ks.map(k=>[FAM[k].e+' '+FAM[k].n,()=>setSec(k),'pk']).concat([['Voir tous les domaines',()=>askSec(),'alt']]))}
+ if(!r.com&&!r.cityAsk&&S.await!=='ville'){const m=ck(t).match(/\b(?:a|au|pres de|pres d|proche de|vers|autour de|cote de|habite a|habite)\s+([a-z][a-z ]{2,30}?)(?:\s+(?:en|pour|dans|avec|et|ou)\b|\s+\d|$)/);if(m&&!COMMON.has(m[1].trim())){const g=await geocode(m[1]);if(g){r.com=g;const gn=norm(g.v);r.words=r.words.filter(y=>!gn.includes(y))}}}
  if(r.com){S.ville=r.com.v+(r.com.d?` (${r.com.d})`:'');S.la=r.com.la;S.lo=r.com.lo}
  if(r.R)S.R=r.R;if(r.sec&&r.sec!==S.sec){S.sec=r.sec}
  renderCtx();
